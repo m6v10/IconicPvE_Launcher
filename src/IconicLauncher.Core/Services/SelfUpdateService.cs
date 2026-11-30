@@ -169,26 +169,9 @@ public sealed class SelfUpdateService : ISelfUpdateService
         }
     }
 
-    private async Task DownloadAsync(string url, string destination, IProgress<double> progress, CancellationToken ct)
+    private Task DownloadAsync(string url, string destination, IProgress<double> progress, CancellationToken ct)
     {
-        using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        response.EnsureSuccessStatusCode();
-        var total = response.Content.Headers.ContentLength ?? 0L;
-        await using var source = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-        await using var target = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
-        var buffer = new byte[81920];
-        long downloaded = 0;
-        int read;
-        while ((read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), ct).ConfigureAwait(false)) > 0)
-        {
-            await target.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-            downloaded += read;
-            if (total > 0)
-            {
-                progress.Report(Math.Min(1.0, (double)downloaded / total));
-            }
-        }
-        progress.Report(1.0);
+        return ResumableDownload.DownloadAsync(_http, url, destination, progress, ct);
     }
 
     private static async Task<string> ComputeSha256Async(string path, CancellationToken ct)

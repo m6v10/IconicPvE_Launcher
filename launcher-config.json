@@ -3,10 +3,10 @@
   "generatedUtc": "2026-08-14T21:05:00Z",
   "websiteUrl": "https://iconic-pve.com",
   "launcher": {
-    "latestVersion": "1.3.0",
-    "downloadUrl": "https://iconic-pve.com/wp-content/uploads/launcher/IconicPvE_Launcher-1.3.0.exe",
-    "sha256": "37D6C39DADF059F93200D33C8CCEB11995BA6B410DC04D2477DAE9AD37E4CB87",
-    "changelog": "New GRAPHICS section in Settings: pick a quality preset or display mode without starting DayZ, a blinking warning icon on SETTINGS while your graphics are above Medium, and a warning before you join (DayZ 1.30 crashes on High/Extreme for many players)."
+    "latestVersion": "1.3.1",
+    "downloadUrl": "https://iconic-pve.com/wp-content/uploads/launcher/IconicPvE_Launcher-1.3.1.exe",
+    "sha256": "B8D54F74059FD3D45C3A88E128CFE36F8B30BE7A8814EF7425DC510BB21E786B",
+    "changelog": "The launcher now checks your DayZ version against the server. If Steam has not updated your DayZ yet (or the server is still on the old version), it tells you and blocks JOIN instead of letting the game load and crash. OPEN STEAM takes you straight to the DayZ page to update."
   },
   "discord": {
     "inviteUrl": "https://discord.gg/iconicpve",
@@ -916,6 +916,12 @@
   ],
   "news": [
     {
+      "id": "launcher-131",
+      "date": "2026-11-30",
+      "title": "Launcher v1.3.1 - DayZ version check",
+      "body": "After a DayZ update, Steam does not always update the game right away, and joining with the old version loads the game and then crashes. The launcher now compares your DayZ version with the server's. If yours is older, you get a DAYZ UPDATE NEEDED warning and JOIN stays locked until you update DayZ in Steam (the OPEN STEAM button takes you there). If the server is still on the old version, it tells you to wait for the restart."
+    },
+    {
       "id": "launcher-130",
       "date": "2026-11-26",
       "title": "Launcher v1.3.0 - graphics crash warning + setting",
@@ -1009,6 +1015,9 @@
     "id": "dayz-130-high-gfx",
     "title": "DayZ 1.30 can crash on High or Extreme graphics",
     "message": "Many players crash to the desktop with graphics above Medium. Until Bohemia fixes it, play on Medium. On an NVIDIA card, also turn Smooth Motion off in the NVIDIA app."
+  },
+  "gameBuildCheck": {
+    "enabled": true
   },
   "wow": {
     "name": "Iconic WoW - Wrath of the Lich King",

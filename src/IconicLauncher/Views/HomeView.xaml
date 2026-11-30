@@ -116,6 +116,26 @@
         <StackPanel>
             <Border Style="{StaticResource GlassCard}" Padding="14,12" Margin="0,0,0,10" BorderBrush="{StaticResource StatusAmberBrush}"
                     DataContext="{Binding SelectedServer}"
+                    Visibility="{Binding HasBuildMismatch, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{StaticResource StatusAmberBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding BuildWarningTitle}" Style="{StaticResource DisplayText}" FontSize="16" Foreground="{StaticResource StatusAmberBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding BuildWarningText}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="OPEN STEAM" FontSize="10" Padding="10,5" VerticalAlignment="Top" Margin="12,0,0,0"
+                            Command="{Binding OpenSteamGamePageCommand}"
+                            Visibility="{Binding IsClientBuildOlder, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource GlassCard}" Padding="14,12" Margin="0,0,0,10" BorderBrush="{StaticResource StatusAmberBrush}"
+                    DataContext="{Binding SelectedServer}"
                     Visibility="{Binding PasswordProtected, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
                 <Grid>
                     <Grid.ColumnDefinitions>

@@ -704,6 +704,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public GraphicsAdvisory Advisory => _config?.GraphicsAdvisory ?? new GraphicsAdvisory();
 
+    public bool GameBuildCheckEnabled => _config?.GameBuildCheck?.Enabled ?? true;
+
     public async Task<bool> CheckGraphicsBeforeLaunchAsync()
     {
         var advisory = Advisory;

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IconicLauncher.Core.Models;
 using IconicLauncher.Core.Services;
+using IconicLauncher.Core.Utils;
 using Serilog;
 
 namespace IconicLauncher.ViewModels;
@@ -117,6 +118,80 @@ public sealed partial class ServerCardViewModel : ObservableObject
     [ObservableProperty]
     private bool isSelected;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActionLabel))]
+    [NotifyPropertyChangedFor(nameof(CanJoin))]
+    [NotifyPropertyChangedFor(nameof(CanJoinAnyway))]
+    [NotifyPropertyChangedFor(nameof(HasBuildMismatch))]
+    [NotifyPropertyChangedFor(nameof(IsBuildBlocked))]
+    [NotifyPropertyChangedFor(nameof(IsClientBuildOlder))]
+    [NotifyCanExecuteChangedFor(nameof(JoinCommand))]
+    [NotifyCanExecuteChangedFor(nameof(JoinAnywayCommand))]
+    private GameBuildMatch buildMatch;
+
+    [ObservableProperty]
+    private string? buildWarningTitle;
+
+    [ObservableProperty]
+    private string? buildWarningText;
+
+    private string? _liveServerVersion;
+
+    public bool HasBuildMismatch => BuildMatch is GameBuildMatch.ClientOlder or GameBuildMatch.ClientNewer;
+    public bool IsBuildBlocked => HasBuildMismatch && !IsCustom;
+    public bool IsClientBuildOlder => BuildMatch == GameBuildMatch.ClientOlder;
+
+    public void RefreshBuildCheck()
+    {
+        var env = _owner.Env;
+        var client = GameVersion.ReadBuild(IsExperimental ? env?.DayZExpDir : env?.DayZDir);
+        var match = _owner.GameBuildCheckEnabled && Online
+            ? GameBuildCheck.Compare(client, _liveServerVersion)
+            : GameBuildMatch.Unknown;
+        string? title = null;
+        string? text = null;
+        if (match is GameBuildMatch.ClientOlder or GameBuildMatch.ClientNewer
+            && client != null && GameVersion.Build(_liveServerVersion) is { } server)
+        {
+            var game = IsExperimental ? "DayZ Experimental" : "DayZ";
+            var mine = GameVersion.Format(client);
+            var theirs = GameVersion.Format(server);
+            if (match == GameBuildMatch.ClientOlder)
+            {
+                title = game.ToUpperInvariant() + " UPDATE NEEDED";
+                text = $"This server runs {game} {theirs}, yours is {mine}. Update {game} in Steam (OPEN STEAM, then UPDATE), then join. With the old version the game loads and then crashes or kicks you.";
+            }
+            else
+            {
+                title = "SERVER NOT UPDATED YET";
+                text = $"Your {game} is {mine}, this server still runs {theirs}. Wait until the server restarts on the new version. Joining now loads the game and then crashes or kicks you.";
+            }
+        }
+        if (match != BuildMatch && match != GameBuildMatch.Unknown)
+        {
+            Log.Information("Game build check for {Server}: {Match} (client {Client}, server {ServerVersion})",
+                Server.Name, match, client is null ? "?" : GameVersion.Format(client), _liveServerVersion);
+        }
+        BuildWarningTitle = title;
+        BuildWarningText = text;
+        BuildMatch = match;
+    }
+
+    [RelayCommand]
+    private void OpenSteamGamePage()
+    {
+        var appId = IsExperimental ? LauncherConstants.DayZExpAppId : LauncherConstants.DayZAppId;
+        try
+        {
+            Process.Start(new ProcessStartInfo("steam://nav/games/details/" + appId) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not open the Steam game page");
+            StatusText = "Could not open Steam - open it yourself and update DayZ";
+        }
+    }
+
     public string Region => ProfileViewModel.HubKeyFor(Server) is { } key ? key.Split('-')[0].ToUpperInvariant() : "";
 
     public string ExperimentalToolTip => $"Joins with DayZ Experimental{(ServerVersion is { Length: > 0 } v ? " (server runs " + v + ")" : "")} - same Workshop mods, nothing downloads twice";
@@ -172,10 +247,12 @@ public sealed partial class ServerCardViewModel : ObservableObject
     public string PingText => Online ? $"{PingMs} ms" : "--";
     public bool IsOffline => State == CardState.Offline;
     public bool IsDownloading => State == CardState.Downloading;
-    public bool CanJoin => State is CardState.Ready or CardState.UpdateRequired;
-    public bool CanJoinAnyway => State is CardState.Offline or CardState.NoModList;
+    public bool CanJoin => State is CardState.Ready or CardState.UpdateRequired && !IsBuildBlocked;
+    public bool CanJoinAnyway => State is CardState.Offline or CardState.NoModList && !IsBuildBlocked;
 
-    public string ActionLabel => State switch
+    public string ActionLabel => IsBuildBlocked && State is CardState.Ready or CardState.UpdateRequired or CardState.NoModList
+        ? (IsClientBuildOlder ? "UPDATE DAYZ FIRST" : "SERVER NOT UPDATED")
+        : State switch
     {
         CardState.Checking => "CHECKING...",
         CardState.Ready => "JOIN SERVER",
@@ -283,6 +360,7 @@ public sealed partial class ServerCardViewModel : ObservableObject
             Players = status.Players;
             MaxPlayers = status.MaxPlayers;
             PingMs = status.PingMs;
+            _liveServerVersion = status.Online ? status.Version : null;
             if (status.Online)
             {
                 PasswordProtected = status.PasswordProtected;
@@ -307,7 +385,9 @@ public sealed partial class ServerCardViewModel : ObservableObject
         {
             Log.Warning(ex, "A2S query failed for {Server}", Server.Name);
             Online = false;
+            _liveServerVersion = null;
         }
+        RefreshBuildCheck();
         _hasPolled = true;
         if (!Online && State is CardState.Ready or CardState.Checking)
         {
@@ -506,6 +586,13 @@ public sealed partial class ServerCardViewModel : ObservableObject
         if (env is not { DayZFound: true })
         {
             StatusText = "DayZ installation not found";
+            return;
+        }
+        RefreshBranch();
+        RefreshBuildCheck();
+        if (IsBuildBlocked)
+        {
+            StatusText = BuildWarningTitle;
             return;
         }
         if (!await _owner.CheckGraphicsBeforeLaunchAsync())

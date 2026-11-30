@@ -13,6 +13,12 @@ public sealed class LauncherConfig
     public string? DayZHeroVideoUrl { get; set; }
     public string? HubBaseUrl { get; set; }
     public GraphicsAdvisory GraphicsAdvisory { get; set; } = new();
+    public GameBuildCheckConfig GameBuildCheck { get; set; } = new();
+}
+
+public sealed class GameBuildCheckConfig
+{
+    public bool Enabled { get; set; } = true;
 }
 
 public sealed class GraphicsAdvisory

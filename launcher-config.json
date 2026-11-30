@@ -918,7 +918,7 @@
     {
       "id": "launcher-130",
       "date": "2026-11-26",
-      "title": "Launcher v1.3.0 - graphics crash warning",
+      "title": "Launcher v1.3.0 - graphics crash warning + setting",
       "body": "DayZ 1.30 crashes for many players on High or Extreme graphics. The launcher now warns you before you join if your settings are above Medium and can switch you to Medium with one click (only the settings above Medium are lowered, and your old settings can be restored in Settings). While your settings are above Medium, a blinking warning icon shows on the SETTINGS tab - click it to see the warning. Settings also has a new GRAPHICS section with the quality preset and Fullscreen/Windowed. NVIDIA players: turn Smooth Motion off in the NVIDIA app."
     },
     {

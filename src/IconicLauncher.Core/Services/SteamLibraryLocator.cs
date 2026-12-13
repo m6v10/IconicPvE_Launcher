@@ -12,6 +12,8 @@ public sealed class SteamLibraryLocator : ISteamLocator
     public SteamEnvironment Locate(LauncherSettings settings)
     {
         var steamRoot = ResolveSteamRoot(settings);
+        var dayzOverride = NormalizeFolder(settings.DayZPathOverride);
+        var dayzExpOverride = NormalizeFolder(settings.DayZExpPathOverride);
         string? libraryRoot = null;
         string? expLibraryRoot = null;
         string? dayzDir = null;
@@ -21,28 +23,19 @@ public sealed class SteamLibraryLocator : ISteamLocator
 
         if (steamRoot != null)
         {
-            var vdfPath = Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf");
-            if (File.Exists(vdfPath))
-            {
-                try
-                {
-                    var vdf = File.ReadAllText(vdfPath);
-                    libraryRoot = FindLibraryPathForApp(vdf, LauncherConstants.DayZAppId);
-                    expLibraryRoot = FindLibraryPathForApp(vdf, LauncherConstants.DayZExpAppId);
-                }
-                catch (Exception ex)
-                {
-                    Log.Warning(ex, "Failed to read libraryfolders.vdf at {Path}", vdfPath);
-                }
-            }
-            else
-            {
-                Log.Warning("libraryfolders.vdf not found at {Path}", vdfPath);
-            }
+            var vdfs = ReadLibraryFiles(steamRoot);
+            libraryRoot = FindLibrary(steamRoot, vdfs, LauncherConstants.DayZAppId, "DayZ");
+            expLibraryRoot = FindLibrary(steamRoot, vdfs, LauncherConstants.DayZExpAppId, "DayZ Exp");
         }
         else
         {
             Log.Warning("Steam installation not found via settings or registry");
+        }
+
+        if (libraryRoot == null && dayzOverride != null && Directory.Exists(dayzOverride))
+        {
+            libraryRoot = LibraryRootFromGameDir(dayzOverride) ?? steamRoot;
+            Log.Information("Steam does not list DayZ, using the library of the DayZ path override: {LibraryRoot}", libraryRoot);
         }
 
         if (libraryRoot != null)
@@ -65,17 +58,17 @@ public sealed class SteamLibraryLocator : ISteamLocator
                 dayzExpDir = candidate;
         }
 
-        if (!string.IsNullOrWhiteSpace(settings.DayZPathOverride))
+        if (dayzOverride != null)
         {
-            if (Directory.Exists(settings.DayZPathOverride))
-                dayzDir = Path.GetFullPath(settings.DayZPathOverride);
+            if (Directory.Exists(dayzOverride))
+                dayzDir = dayzOverride;
             else
                 Log.Warning("DayZ path override does not exist: {Path}", settings.DayZPathOverride);
         }
-        if (!string.IsNullOrWhiteSpace(settings.DayZExpPathOverride))
+        if (dayzExpOverride != null)
         {
-            if (Directory.Exists(settings.DayZExpPathOverride))
-                dayzExpDir = Path.GetFullPath(settings.DayZExpPathOverride);
+            if (Directory.Exists(dayzExpOverride))
+                dayzExpDir = dayzExpOverride;
             else
                 Log.Warning("DayZ Experimental path override does not exist: {Path}", settings.DayZExpPathOverride);
         }
@@ -127,6 +120,109 @@ public sealed class SteamLibraryLocator : ISteamLocator
         }
     }
 
+    public static string? NormalizeFolder(string? input)
+    {
+        var path = input?.Trim().Trim('"', '\'').Trim();
+        if (string.IsNullOrEmpty(path))
+            return null;
+        try
+        {
+            path = Path.GetFullPath(path.Replace('/', '\\'));
+            if (File.Exists(path))
+                path = Path.GetDirectoryName(path) ?? path;
+            return Path.TrimEndingDirectorySeparator(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return path;
+        }
+    }
+
+    public static string? FindSteamRoot(string? folder)
+    {
+        for (var dir = folder; !string.IsNullOrEmpty(dir); dir = Path.GetDirectoryName(dir))
+        {
+            if (Directory.Exists(Path.Combine(dir, "steamapps")))
+                return dir;
+        }
+        return null;
+    }
+
+    private static string? LibraryRootFromGameDir(string gameDir)
+    {
+        var common = Path.GetDirectoryName(gameDir);
+        var steamApps = Path.GetDirectoryName(common);
+        return string.Equals(Path.GetFileName(common), "common", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(Path.GetFileName(steamApps), "steamapps", StringComparison.OrdinalIgnoreCase)
+            ? Path.GetDirectoryName(steamApps)
+            : null;
+    }
+
+    private static List<string> ReadLibraryFiles(string steamRoot)
+    {
+        var contents = new List<string>();
+        foreach (var folder in new[] { "steamapps", "config" })
+        {
+            var path = Path.Combine(steamRoot, folder, "libraryfolders.vdf");
+            try
+            {
+                if (File.Exists(path))
+                    contents.Add(File.ReadAllText(path));
+                else
+                    Log.Warning("libraryfolders.vdf not found at {Path}", path);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Failed to read libraryfolders.vdf at {Path}", path);
+            }
+        }
+        return contents;
+    }
+
+    private static string? FindLibrary(string steamRoot, List<string> vdfs, string appId, string defaultDir)
+    {
+        foreach (var vdf in vdfs)
+        {
+            var listed = FindLibraryPathForApp(vdf, appId);
+            if (listed != null)
+                return listed;
+        }
+        var libraries = vdfs.SelectMany(ReadLibraryPaths).Prepend(steamRoot).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var found = libraries.FirstOrDefault(l => File.Exists(Path.Combine(l, "steamapps", "appmanifest_" + appId + ".acf")))
+            ?? libraries.FirstOrDefault(l => File.Exists(Path.Combine(l, "steamapps", "common", defaultDir, "DayZ_x64.exe")));
+        if (found != null)
+            Log.Information("App {AppId} is not listed in libraryfolders.vdf, found it on disk in {Library}", appId, found);
+        else if (appId == LauncherConstants.DayZAppId)
+            Log.Warning("DayZ is in none of the Steam libraries: {Libraries}", string.Join(" | ", libraries));
+        return found;
+    }
+
+    public static IReadOnlyList<string> ReadLibraryPaths(string vdfContent)
+    {
+        var paths = new List<string>();
+        try
+        {
+            if (VdfConvert.Deserialize(vdfContent).Value is not VObject folders)
+                return paths;
+            foreach (var prop in folders.Properties())
+            {
+                var path = prop.Value switch
+                {
+                    VObject lib when lib.TryGetValue("path", out var token) => token.ToString(),
+                    VValue value when int.TryParse(prop.Key, out _) => value.ToString(),
+                    _ => null
+                };
+                if (!string.IsNullOrWhiteSpace(path))
+                    paths.Add(path);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Failed to parse libraryfolders.vdf content");
+        }
+        return paths;
+    }
+
     private static string? ReadInstallDir(string libraryRoot, string appId)
     {
         var manifest = Path.Combine(libraryRoot, "steamapps", "appmanifest_" + appId + ".acf");
@@ -150,11 +246,13 @@ public sealed class SteamLibraryLocator : ISteamLocator
 
     private static string? ResolveSteamRoot(LauncherSettings settings)
     {
-        if (!string.IsNullOrWhiteSpace(settings.SteamPathOverride))
+        var steamOverride = NormalizeFolder(settings.SteamPathOverride);
+        if (steamOverride != null)
         {
-            if (Directory.Exists(settings.SteamPathOverride))
-                return Path.GetFullPath(settings.SteamPathOverride);
-            Log.Warning("Steam path override does not exist: {Path}", settings.SteamPathOverride);
+            var root = FindSteamRoot(steamOverride);
+            if (root != null)
+                return root;
+            Log.Warning("Steam path override is not a Steam folder, detecting it instead: {Path}", settings.SteamPathOverride);
         }
         var hkcu = ReadRegistryString(Registry.CurrentUser, @"Software\Valve\Steam", "SteamPath");
         if (hkcu != null && Directory.Exists(hkcu))

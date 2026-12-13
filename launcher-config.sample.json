@@ -55,6 +55,7 @@
         }
     ],
     "wow": {
+        "enabled": true,
         "name": "Example WoW Realm",
         "clientVersion": "3.3.5a",
         "ip": "127.0.0.1",

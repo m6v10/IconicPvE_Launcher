@@ -2,6 +2,7 @@ namespace IconicLauncher.Core.Models;
 
 public sealed class WowConfig
 {
+    public bool Enabled { get; set; } = true;
     public string Name { get; set; } = "";
     public string ClientVersion { get; set; } = "";
     public string Ip { get; set; } = "";

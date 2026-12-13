@@ -26,6 +26,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private int _syncSecondsRemaining = SyncIntervalSeconds;
     private bool _syncRunning;
     private bool _updateCheckRunning;
+    private readonly bool _startInWow;
 
     internal ISettingsService SettingsService { get; }
     internal IModVerificationService Verifier { get; }
@@ -90,13 +91,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(GameSuffixText))]
     private string activeGame = "DAYZ";
 
+    [ObservableProperty]
+    private bool isWowEnabled;
+
+    [ObservableProperty]
+    private bool isWinterOffered;
+
+    [ObservableProperty]
+    private bool isWinter;
+
     public bool IsDayZActive => ActiveGame == "DAYZ";
     public bool IsWowActive => ActiveGame == "WOW";
     public string GameSuffixText => IsWowActive ? " WoW" : " PvE";
 
     partial void OnActiveGameChanged(string value)
     {
-        GameTheme.Apply(IsWowActive);
+        GameTheme.Apply(IsWowActive || IsWinter);
         OnPropertyChanged(nameof(ShowDayZBackdrop));
     }
 
@@ -167,13 +177,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Admin = adminMode ? new AdminViewModel(this, adminConfigBuilder, ftpPublishService) : null;
         Wow = new WowViewModel(this, wowPatchService, wowStatusService);
         WowAddons = new WowAddonsViewModel(this, wowPatchService);
-        ActiveGame = settingsService.Settings.DefaultGame?.ToLowerInvariant() switch
+        _startInWow = settingsService.Settings.DefaultGame?.ToLowerInvariant() switch
         {
-            "dayz" => "DAYZ",
-            "wow" => "WOW",
-            _ => string.Equals(settingsService.Settings.LastGame, "WOW", StringComparison.OrdinalIgnoreCase) ? "WOW" : "DAYZ"
+            "dayz" => false,
+            "wow" => true,
+            _ => string.Equals(settingsService.Settings.LastGame, "WOW", StringComparison.OrdinalIgnoreCase)
         };
-        CurrentViewModel = IsWowActive ? Wow : Home;
+        CurrentViewModel = Home;
+        ApplySeason(settingsService.Settings.LastSeasonalTheme);
         _restartTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _restartTimer.Tick += OnRestartTimerTick;
         _restartTimer.Start();
@@ -349,9 +360,47 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         Mods.SetServers(Home.Servers);
         Admin?.SetTemplate(config);
-        Wow.ApplyConfig(config.Wow);
-        WowAddons.ApplyConfig(config.Wow);
+        ApplySeason(config.SeasonalTheme);
+        ApplyWowConfig(config.Wow);
+        if (_startInWow && IsWowEnabled && CurrentViewModel is HomeViewModel)
+        {
+            ActiveGame = "WOW";
+            CurrentViewModel = Wow;
+        }
         SettingsPage.RefreshGraphics();
+    }
+
+    private void ApplySeason(string? theme)
+    {
+        var season = string.IsNullOrWhiteSpace(theme) ? null : theme.Trim().ToLowerInvariant();
+        IsWinterOffered = season == "winter";
+        RefreshSeason();
+        var settings = SettingsService.Settings;
+        if (settings.LastSeasonalTheme == season) return;
+        settings.LastSeasonalTheme = season;
+        SaveSettingsSafe("Persisting the seasonal theme failed");
+    }
+
+    internal void RefreshSeason()
+    {
+        IsWinter = IsWinterOffered && SettingsService.Settings.SeasonalLook;
+        GameTheme.Apply(IsWowActive || IsWinter);
+    }
+
+    private void ApplyWowConfig(WowConfig? config)
+    {
+        var active = config is { Enabled: true } ? config : null;
+        IsWowEnabled = active != null;
+        Wow.ApplyConfig(active);
+        WowAddons.ApplyConfig(active);
+        if (active is null && IsWowActive)
+        {
+            ActiveGame = "DAYZ";
+            if (CurrentViewModel is WowViewModel or WowAddonsViewModel)
+            {
+                CurrentViewModel = Home;
+            }
+        }
     }
 
     public void MoveServerCard(ServerCardViewModel card, int delta)
@@ -664,7 +713,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         FindCard(id)?.RefreshBranch();
     }
 
-    private void SaveSettingsSafe(string failureMessage)
+    internal void SaveSettingsSafe(string failureMessage)
     {
         try
         {
@@ -770,10 +819,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void RefreshLiveContent(LauncherConfig config)
     {
         WebsiteUrl = string.IsNullOrWhiteSpace(config.WebsiteUrl) ? null : config.WebsiteUrl.Trim();
+        ApplySeason(config.SeasonalTheme);
         if (!Wow.IsApplying && !Wow.IsVerifying)
         {
-            Wow.ApplyConfig(config.Wow);
-            WowAddons.ApplyConfig(config.Wow);
+            var wasEnabled = IsWowEnabled;
+            ApplyWowConfig(config.Wow);
+            if (!wasEnabled && IsWowEnabled)
+            {
+                _ = Wow.InitializeAsync();
+            }
         }
         SettingsPage.RefreshGraphics();
 
@@ -887,7 +941,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         if (Env is not { DayZFound: true })
         {
-            StatusBanner = "DayZ installation not found - set the paths in Settings";
+            StatusBanner = Env?.SteamRoot is null
+                ? "Steam not found - set the Steam path in Settings (the folder that contains steam.exe)"
+                : "DayZ not found - set the DayZ path in Settings (the folder that contains DayZ_x64.exe)";
         }
         foreach (var card in Home.Servers)
         {

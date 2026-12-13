@@ -83,6 +83,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private bool debugLogging;
 
     [ObservableProperty]
+    private bool seasonalLook;
+
+    [ObservableProperty]
     private string? dumpStatus;
 
     [ObservableProperty]
@@ -106,6 +109,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         LaunchWindowed = s.LaunchWindowed;
         LaunchDoLogs = s.LaunchDoLogs;
         DebugLogging = s.DebugLogging;
+        SeasonalLook = s.SeasonalLook;
         DefaultGame = string.IsNullOrWhiteSpace(s.DefaultGame) ? "last" : s.DefaultGame.ToLowerInvariant();
         WowClientPath = s.WowClientPath ?? "";
     }
@@ -136,6 +140,18 @@ public sealed partial class SettingsViewModel : ObservableObject
             "wow" => "wow",
             _ => "last"
         };
+    }
+
+    partial void OnSeasonalLookChanged(bool value)
+    {
+        var s = _owner.SettingsService.Settings;
+        if (s.SeasonalLook == value)
+        {
+            return;
+        }
+        s.SeasonalLook = value;
+        _owner.SaveSettingsSafe("Saving the winter look setting failed");
+        _owner.RefreshSeason();
     }
 
     partial void OnDebugLoggingChanged(bool value)

@@ -3,10 +3,10 @@
   "generatedUtc": "2026-08-14T21:05:00Z",
   "websiteUrl": "https://iconic-pve.com",
   "launcher": {
-    "latestVersion": "1.3.1",
-    "downloadUrl": "https://iconic-pve.com/wp-content/uploads/launcher/IconicPvE_Launcher-1.3.1.exe",
-    "sha256": "B8D54F74059FD3D45C3A88E128CFE36F8B30BE7A8814EF7425DC510BB21E786B",
-    "changelog": "The launcher now checks your DayZ version against the server. If Steam has not updated your DayZ yet (or the server is still on the old version), it tells you and blocks JOIN instead of letting the game load and crash. OPEN STEAM takes you straight to the DayZ page to update."
+    "latestVersion": "1.4.0",
+    "downloadUrl": "https://iconic-pve.com/wp-content/uploads/launcher/IconicPvE_Launcher-1.4.0.exe",
+    "sha256": "A9D10082E5EE46904008C96C6A9DA8561421B1AC99371ED5FE494E8DADC98B61",
+    "changelog": "Bugfix: DayZ is now found even when Steam does not list it correctly. New winter theme, you can turn it on or off in Settings. WoW is removed: the server is shut down because the running costs were too high for only 300-400 players."
   },
   "discord": {
     "inviteUrl": "https://discord.gg/iconicpve",
@@ -916,6 +916,12 @@
   ],
   "news": [
     {
+      "id": "launcher-140",
+      "date": "2026-12-13",
+      "title": "Launcher v1.4.0",
+      "body": "- Bugfix: some players got \"DayZ installation not found\" even with the correct paths. The launcher now finds DayZ by itself, you can leave the path boxes in Settings empty.\n- New winter theme with snow and ice colors. Turn it on or off in Settings with \"Winter look\".\n- WoW is removed from the launcher. The WoW server is shut down because the running costs were too high for only 300-400 players."
+    },
+    {
       "id": "launcher-131",
       "date": "2026-11-30",
       "title": "Launcher v1.3.1 - DayZ version check",
@@ -1019,7 +1025,9 @@
   "gameBuildCheck": {
     "enabled": true
   },
+  "seasonalTheme": "winter",
   "wow": {
+    "enabled": false,
     "name": "Iconic WoW - Wrath of the Lich King",
     "clientVersion": "3.3.5a",
     "ip": "37.156.35.84",

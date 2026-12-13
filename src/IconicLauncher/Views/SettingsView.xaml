@@ -4,6 +4,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="24" MaxWidth="640" HorizontalAlignment="Left">
             <TextBlock Text="LAUNCHER" Style="{StaticResource SectionLabel}" Foreground="{DynamicResource AccentBrush}"/>
+            <StackPanel Visibility="{Binding DataContext.IsWowEnabled, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="OPENS WITH" Style="{StaticResource SectionLabel}" Margin="0,6,0,6"/>
             <StackPanel Orientation="Horizontal">
                 <RadioButton Content="Last used game" GroupName="DefaultGame"
@@ -16,7 +17,10 @@
                              IsChecked="{Binding DefaultGame, Converter={StaticResource StringEquals}, ConverterParameter=wow, Mode=OneWay}"
                              Command="{Binding SetDefaultGameCommand}" CommandParameter="wow"/>
             </StackPanel>
-            <CheckBox Content="Close the launcher after a game starts (DayZ and WoW)" Margin="0,14,0,0" IsChecked="{Binding CloseOnLaunch}"/>
+            </StackPanel>
+            <CheckBox Content="Close the launcher after a game starts" Margin="0,14,0,0" IsChecked="{Binding CloseOnLaunch}"/>
+            <CheckBox Content="Winter look (ice colors and falling snow)" Margin="0,10,0,0" IsChecked="{Binding SeasonalLook}"
+                      Visibility="{Binding DataContext.IsWinterOffered, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
 
             <StackPanel Visibility="{Binding DataContext.IsDayZActive, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="DAYZ" Style="{StaticResource SectionLabel}" Margin="0,26,0,6" Foreground="{DynamicResource AccentBrush}"/>
@@ -161,6 +165,8 @@
                            Foreground="{StaticResource StatusGrayBrush}" TextTrimming="CharacterEllipsis"
                            Visibility="{Binding DayZPathOverride, Converter={StaticResource EmptyToVis}}"/>
             </Grid>
+            <TextBlock Text="Leave this empty unless DayZ is not found. Use the folder that contains DayZ_x64.exe."
+                       FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource StatusGrayBrush}"/>
             <TextBlock Text="DAYZ EXPERIMENTAL PATH OVERRIDE" Style="{StaticResource SectionLabel}" Margin="0,18,0,6"/>
             <Grid>
                 <TextBox Text="{Binding DayZExpPathOverride, UpdateSourceTrigger=PropertyChanged}"/>
@@ -179,6 +185,8 @@
                            Foreground="{StaticResource StatusGrayBrush}" TextTrimming="CharacterEllipsis"
                            Visibility="{Binding SteamPathOverride, Converter={StaticResource EmptyToVis}}"/>
             </Grid>
+            <TextBlock Text="Leave this empty unless Steam is not found. Use the folder that contains steam.exe."
+                       FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{StaticResource StatusGrayBrush}"/>
             </StackPanel>
 
             <StackPanel Visibility="{Binding DataContext.IsWowActive, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">

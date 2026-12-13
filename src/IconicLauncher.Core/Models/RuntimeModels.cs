@@ -29,6 +29,8 @@ public sealed class LauncherSettings
     public bool LaunchWindowed { get; set; }
     public bool LaunchDoLogs { get; set; }
     public string? GraphicsAdvisoryMutedId { get; set; }
+    public bool SeasonalLook { get; set; } = true;
+    public string? LastSeasonalTheme { get; set; }
     public string? LastSelectedServerId { get; set; }
     public double WindowWidth { get; set; } = 1100;
     public double WindowHeight { get; set; } = 700;

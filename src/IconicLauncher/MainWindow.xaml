@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:IconicLauncher.ViewModels"
         xmlns:views="clr-namespace:IconicLauncher.Views"
+        xmlns:ctl="clr-namespace:IconicLauncher.Controls"
         Title="Iconic PvE Launcher"
         Icon="Assets/icon.ico"
         Width="1120" Height="720" MinWidth="980" MinHeight="620"
@@ -71,6 +72,8 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </StackPanel>
+                    <ctl:Icicles Text="ICONIC" TextElement.FontSize="22" TextElement.FontWeight="Black" HorizontalAlignment="Left"
+                                 Visibility="{Binding IsWinter, Converter={StaticResource BoolToVis}}"/>
                 </Grid>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="26,0,0,0">
                     <RadioButton Style="{StaticResource NavItemTop}" GroupName="Nav" Content="HOME"
@@ -156,7 +159,8 @@
                                  Visibility="{Binding IsAdminMode, Converter={StaticResource BoolToVis}}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0">
-                    <Border Margin="0,0,14,0" VerticalAlignment="Center" Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="2">
+                    <Border Margin="0,0,14,0" VerticalAlignment="Center" Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="2"
+                            Visibility="{Binding IsWowEnabled, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton Style="{StaticResource GameSwitchItem}" GroupName="Game" ToolTip="Switch to DayZ"
                                          IsChecked="{Binding IsDayZActive, Mode=OneWay}"
@@ -284,9 +288,11 @@
                 </Grid>
                 <Rectangle Fill="#C70D0F13" Visibility="{Binding IsProfilePage, Converter={StaticResource BoolToVis}}"/>
             </Grid>
+            <ctl:SnowField IsActive="{Binding IsWinter}" Density="10" MinSize="2" MaxSize="12" Strength="0.75"/>
             <ContentControl Content="{Binding CurrentViewModel}"/>
         </Grid>
     </DockPanel>
+    <ctl:SnowField IsActive="{Binding IsWinter}" Density="1.8" MinSize="2" MaxSize="9" Strength="0.45"/>
     <Border Background="#C0070809" Visibility="{Binding Dialog, Converter={StaticResource NullToVis}}">
         <Border.Style>
             <Style TargetType="Border">

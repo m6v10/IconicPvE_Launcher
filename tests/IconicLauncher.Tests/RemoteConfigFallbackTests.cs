@@ -98,6 +98,18 @@ public sealed class RemoteConfigFallbackTests : IDisposable
         Assert.Equal("1559212036", result.Config.Servers[0].Mods[0].WorkshopId);
     }
 
+    [Theory]
+    [InlineData("{}", true)]
+    [InlineData("{\"enabled\": true}", true)]
+    [InlineData("{\"enabled\": false, \"ip\": \"10.0.0.1\"}", false)]
+    public async Task WowEnabledSwitchDefaultsToOn(string wow, bool expected)
+    {
+        var json = "{\"schemaVersion\": 1, \"servers\": [], \"wow\": " + wow + "}";
+        var svc = new RemoteConfigService(UnreachableUrl, _dir, () => json);
+        var result = await svc.LoadAsync();
+        Assert.Equal(expected, result.Config.Wow!.Enabled);
+    }
+
     [Fact]
     public async Task AllThreeSourcesMissingThrows()
     {

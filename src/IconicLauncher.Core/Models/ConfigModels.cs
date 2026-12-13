@@ -12,6 +12,7 @@ public sealed class LauncherConfig
     public WowConfig? Wow { get; set; }
     public string? DayZHeroVideoUrl { get; set; }
     public string? HubBaseUrl { get; set; }
+    public string? SeasonalTheme { get; set; }
     public GraphicsAdvisory GraphicsAdvisory { get; set; } = new();
     public GameBuildCheckConfig GameBuildCheck { get; set; } = new();
 }

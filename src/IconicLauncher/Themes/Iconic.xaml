@@ -25,6 +25,12 @@
     <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}"/>
     <SolidColorBrush x:Key="HairlineBrush" Color="#29D4AF37"/>
     <SolidColorBrush x:Key="AccentTintBrush" Color="#1AD4AF37"/>
+    <SolidColorBrush x:Key="AccentRimBrush" Color="#40D4AF37"/>
+    <LinearGradientBrush x:Key="PlayFaceBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource AccentSoftColor}" Offset="0"/>
+        <GradientStop Color="{StaticResource AccentColor}" Offset="0.55"/>
+        <GradientStop Color="{StaticResource AccentDeepColor}" Offset="1"/>
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="StatusGreenBrush" Color="#4CAF50"/>
     <SolidColorBrush x:Key="StatusGreenSoftBrush" Color="#66BB6A"/>
     <SolidColorBrush x:Key="StatusGreenDeepBrush" Color="#2E7D32"/>
@@ -686,14 +692,8 @@
                                 <BlurEffect Radius="22"/>
                             </Border.Effect>
                         </Border>
-                        <Border x:Name="Bd" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource AccentSoftBrush}">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="{StaticResource AccentSoftColor}" Offset="0"/>
-                                    <GradientStop Color="{StaticResource AccentColor}" Offset="0.55"/>
-                                    <GradientStop Color="{StaticResource AccentDeepColor}" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                        <Border x:Name="Bd" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource AccentSoftBrush}"
+                                Background="{DynamicResource PlayFaceBrush}">
                             <Grid>
                                 <Rectangle Height="1" VerticalAlignment="Top" Margin="10,1,10,0" Fill="#80FFFFFF"/>
                                 <ContentPresenter Margin="26,0" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
